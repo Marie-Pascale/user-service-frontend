@@ -3,9 +3,11 @@ import { ref, onMounted, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { getPermissions, deletePermission } from '../api/permissions';
 import { getServices } from '../api/services';
+import { useI18n } from '../i18n';
 
 const router = useRouter();
 const route = useRoute();
+const { t } = useI18n();
 const items = ref([]);
 const loading = ref(false);
 const error = ref('');
@@ -27,7 +29,7 @@ async function load() {
     const res = await getPermissions({ service_id: selectedService.value });
     items.value = res.data || [];
   } catch (err) {
-    error.value = err.response?.data?.error || 'Impossible de charger les permissions';
+    error.value = err.response?.data?.error || t('permissions.loadFailed');
     items.value = [];
   } finally {
     loading.value = false;
@@ -35,12 +37,12 @@ async function load() {
 }
 
 async function remove(id) {
-  if (!window.confirm('Supprimer définitivement cette permission ?')) return;
+  if (!window.confirm(t('permissions.deleteConfirm'))) return;
   try {
     await deletePermission(id);
     await load();
   } catch (err) {
-    error.value = err.response?.data?.error || 'Impossible de supprimer la permission';
+    error.value = err.response?.data?.error || t('permissions.deleteFailed');
   }
 }
 
@@ -58,7 +60,7 @@ async function loadServices() {
       selectedService.value = services.value[0].id;
     }
   } catch (err) {
-    servicesError.value = err.response?.data?.error || 'Impossible de charger les services';
+    servicesError.value = err.response?.data?.error || t('permissions.loadServicesFailed');
     services.value = [];
   } finally {
     loadingServices.value = false;
@@ -98,17 +100,17 @@ watch(
   <main style="font-family: Arial, sans-serif; max-width: 960px; margin: 2rem auto; padding: 1rem;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
       <div>
-        <h1>Permissions</h1>
-        <p>Gérer les permissions RBAC.</p>
+        <h1>{{ $t('permissions.title') }}</h1>
+        <p>{{ $t('permissions.intro') }}</p>
       </div>
-      <button @click="() => router.push({ path: '/permissions/new', query: selectedService ? { service_id: selectedService } : {} })" style="padding:0.5rem 1rem;">Créer</button>
+      <button @click="() => router.push({ path: '/permissions/new', query: selectedService ? { service_id: selectedService } : {} })" style="padding:0.5rem 1rem;">{{ $t('common.create') }}</button>
     </div>
 
     <section style="margin-top:1rem; border:1px solid #ddd; padding:1rem; border-radius:8px;">
       <div style="display:flex; gap:1rem; align-items:center; margin-bottom:0.75rem;">
         <div>
-          <label style="font-weight:600; margin-right:0.5rem;">Service :</label>
-          <span v-if="loadingServices">Chargement des services…</span>
+          <label style="font-weight:600; margin-right:0.5rem;">{{ $t('common.service') }} :</label>
+          <span v-if="loadingServices">{{ $t('common.loading') }}</span>
           <span v-else-if="servicesError" style="color:#c00;">{{ servicesError }}</span>
           <select v-else v-model="selectedService" style="padding:0.35rem 0.5rem;">
             <option v-for="s in services" :key="s.id" :value="s.id">{{ s.name || s.id }}</option>
@@ -116,14 +118,14 @@ watch(
         </div>
       </div>
 
-      <p v-if="loading">Chargement…</p>
+      <p v-if="loading">{{ $t('common.loading') }}</p>
       <p v-else-if="error" style="color: #c00;">{{ error }}</p>
       <table v-else-if="items.length" style="width:100%; border-collapse:collapse;">
         <thead>
           <tr>
-            <th style="text-align:left; padding:0.75rem; border-bottom:1px solid #ccc;">Clé</th>
-            <th style="text-align:left; padding:0.75rem; border-bottom:1px solid #ccc;">Description</th>
-            <th style="text-align:right; padding:0.75rem; border-bottom:1px solid #ccc;">Actions</th>
+            <th style="text-align:left; padding:0.75rem; border-bottom:1px solid #ccc;">{{ $t('common.key') }}</th>
+            <th style="text-align:left; padding:0.75rem; border-bottom:1px solid #ccc;">{{ $t('common.description') }}</th>
+            <th style="text-align:right; padding:0.75rem; border-bottom:1px solid #ccc;">{{ $t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -131,13 +133,13 @@ watch(
             <td style="padding:0.75rem;">{{ it.key }}</td>
             <td style="padding:0.75rem;">{{ it.description || '' }}</td>
             <td style="padding:0.75rem; text-align:right;">
-              <button @click="() => remove(it.id)" style="padding:0.4rem 0.75rem; background:#c00; color:#fff; border:none;">Supprimer</button>
+              <button @click="() => remove(it.id)" style="padding:0.4rem 0.75rem; background:#c00; color:#fff; border:none;">{{ $t('common.delete') }}</button>
             </td>
           </tr>
         </tbody>
       </table>
 
-      <p v-else>Aucune permission trouvée.</p>
+      <p v-else>{{ $t('permissions.noPermissions') }}</p>
     </section>
   </main>
 </template>
